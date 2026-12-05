@@ -11,11 +11,27 @@ function fresh(empty=false){const objects=empty?[]:[object('stage',50,14),object
 const positions=[[50,32],...[30,39,48,57,66,75,84].flatMap(y=>[[14,y],[86,y],[28,y],[72,y]])];
 return {schema:2,width:1000,height:1250,objects,tables:empty?[]:names.map((n,i)=>({...object(i===0?'rect':'round',...positions[i]),num:i+1,emblem:'option1',seats:i?14:12}))};}
 function migrate(value){const v=value||{},l=v.layout;let layout;if(l&&l.schema===2)layout=JSON.parse(JSON.stringify(l));else if(l){layout=fresh(true);layout.tables=(l.tables||[]).map(t=>({...object(t.num===1?'rect':'round',t.x,t.y),num:t.num,emblem:'auto'}));layout.objects=(l.pillars||[]).map(p=>({...object('pillar',p.x,p.y)}));layout.objects.push(object('entrance',50,94));}else layout=fresh();
-const mesas=names.map((n,i)=>[i+1,n,groups[i],i?14:12]);(v.m||[]).forEach(m=>{let i=mesas.findIndex(x=>x[0]===m[0]);if(i<0)mesas.push(m);else mesas[i]=m[0]===1&&norm(m[1])==='el gran comedor'?[1,'Mesa principal',m[2],m[3]]:m;});const assigns={};String(v.a||'').split(',').forEach(s=>{const [c,n]=s.split(':');if(c&&n)assigns[normalizeCode(c)]=Number(n)});Object.values(assigns).forEach(n=>{if(!mesas.some(m=>m[0]===n))mesas.push([n,'Mesa '+n,'',14])});mesas.forEach(m=>{m[3]=Math.max(12,Math.min(15,Number(m[3])||12));if(l&&l.schema===2)return;if(!layout.tables.some(t=>t.num===m[0]))layout.tables.push({...object('round',50,80),num:m[0],emblem:'auto'})});layout.tables.forEach(t=>{const m=mesas.find(m=>m[0]===t.num);if(m&&(!l||l.schema!==2||!t.seats))t.seats=m[3];});return {layout,mesas,assigns,revision:Number(v.revision||0)};}
+const mesas=names.map((n,i)=>[i+1,n,groups[i],i?14:12]);(v.m||[]).forEach(m=>{let i=mesas.findIndex(x=>x[0]===m[0]);if(i<0)mesas.push(m);else mesas[i]=m[0]===1&&norm(m[1])==='el gran comedor'?[1,'Mesa principal',m[2],m[3]]:m;});const assigns={};String(v.a||'').split(',').forEach(s=>{const [c,n]=s.split(':');if(c&&n)assigns[normalizeCode(c)]=Number(n)});Object.values(assigns).filter(n=>n>0).forEach(n=>{if(!mesas.some(m=>m[0]===n))mesas.push([n,'Mesa '+n,'',14])});mesas.forEach(m=>{m[3]=Math.max(12,Math.min(15,Number(m[3])||12));if(l&&l.schema===2)return;if(!layout.tables.some(t=>t.num===m[0]))layout.tables.push({...object('round',50,80),num:m[0],emblem:'auto'})});layout.tables.forEach(t=>{const m=mesas.find(m=>m[0]===t.num);if(m&&(!l||l.schema!==2||!t.seats))t.seats=m[3];});const vt=layout.tables.find(t=>t.virtual===true);if(vt)layout.virtualTableNum=vt.num;return {layout,mesas,assigns,revision:Number(v.revision||0)};}
+function guestLayout(layout,includeVirtual=false){const result={...layout,tables:layout.tables.filter(t=>includeVirtual||!t.virtual)};if(!includeVirtual)delete result.virtualTableNum;return result;}
+function companionNames(value,count){let names=[];if(Array.isArray(value))names=value.map(String);else{const text=String(value||'').trim();try{const parsed=JSON.parse(text);if(Array.isArray(parsed))names=parsed.map(String)}catch(e){}if(!names.length)names=text.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean);if(names.length===1&&count>1)names=names[0].split(/\s+y\s+/i).map(x=>x.trim()).filter(Boolean)}return names;}
+function partyMembers(row){const code=normalizeCode(row.codigo),count=Math.max(0,Math.min(20,Number(row.acompanantes)||0)),names=companionNames(row.nombres_acompanantes||row['nombres_acompañantes'],count),holder=((row.nombre||'')+' '+(row.apellido||'')).trim();return Array.from({length:count+1},(_,index)=>({key:code+'~'+index,code,index,name:index?names[index-1]||('Acompañante '+index+' de '+holder):holder,role:index?'Acompañante '+index:'Titular',row}));}
+function memberAssignment(assigns,code,index=0){const key=normalizeCode(code)+'~'+index;return Object.prototype.hasOwnProperty.call(assigns,key)?Number(assigns[key])||null:Number(assigns[normalizeCode(code)])||null;}
+
+const numberCache=new WeakMap();
+function tableNumbers(layout){
+ const tables=(layout.tables||[]).filter(t=>!t.virtual&&t.num!==1),stamp=layout.width+':'+layout.height+'|'+tables.map(t=>[t.num,t.x,t.y,t.h].join(':')).join('|'),cached=numberCache.get(layout);if(cached?.stamp===stamp)return cached.numbers;
+ const heights=tables.map(t=>t.h*layout.height/100).sort((a,b)=>a-b),tolerance=Math.max(8,(heights[Math.floor(heights.length/2)]||60)*.45),rows=[];
+ for(const t of [...tables].sort((a,b)=>a.y-b.y||a.x-b.x||a.num-b.num)){const y=t.y*layout.height/100;let row=rows.find(r=>Math.abs(r.y-y)<=tolerance);if(!row){row={y,items:[]};rows.push(row)}row.items.push(t)}
+ const numbers=new Map();let next=1;for(const row of rows.sort((a,b)=>a.y-b.y))for(const t of row.items.sort((a,b)=>a.x-b.x||a.y-b.y||a.num-b.num))numbers.set(t.num,next++);numberCache.set(layout,{stamp,numbers});return numbers;
+}
+function displayNumber(layout,num){const t=layout.tables.find(t=>t.num===Number(num));return t?.virtual?'∞':Number(num)===1?null:tableNumbers(layout).get(Number(num))??null;}
+function tableCaption(layout,num){const t=layout.tables.find(t=>t.num===Number(num));return t?.virtual?'Team Patata':Number(num)===1?'Mesa principal':tableNumbers(layout).has(Number(num))?'Mesa '+displayNumber(layout,num):'Mesa sin ubicación';}
+
 function obstacle(o,x,y,pad=0.8,ratio=1.25){const a=-(o.rotation||0)*Math.PI/180,dx=x-o.x,dy=(y-o.y)*ratio,xx=dx*Math.cos(a)-dy*Math.sin(a),yy=dx*Math.sin(a)+dy*Math.cos(a);if(o.type==='round'||o.type==='dance')return (xx/(o.w/2+pad))**2+(yy/(o.h*ratio/2+pad))**2<=1;return Math.abs(xx)<o.w/2+pad&&Math.abs(yy)<o.h*ratio/2+pad;}
-function route(layout,num){
+function route(layout,num){const spacious=routeWithClearance(layout,num,42);return spacious.length?spacious:routeWithClearance(layout,num,22);}
+function routeWithClearance(layout,num,tableClearance){
  const end=layout.tables.find(t=>t.num===num),entrance=layout.objects.find(o=>o.type==='entrance');if(!end||!entrance)return[];const W=layout.width,H=layout.height,step=8,cols=Math.floor(W/step)+1,rows=Math.floor(H/step)+1,total=cols*rows,blocked=new Uint8Array(total),previous=new Int32Array(total),queue=new Int32Array(total);previous.fill(-2);
- const geometry=o=>{const a=(o.rotation||0)*Math.PI/180,pad=o.num!==undefined?22:o.type==='wall'?6:8;return{cx:o.x*W/100,cy:o.y*H/100,rx:o.w*W/200+pad,ry:o.h*H/200+pad,c:Math.cos(a),s:Math.sin(a),ellipse:o.type==='round'}};
+ const geometry=o=>{const a=(o.rotation||0)*Math.PI/180,pad=o.num!==undefined?(o.num===num?22:tableClearance):o.type==='wall'?6:8;return{cx:o.x*W/100,cy:o.y*H/100,rx:o.w*W/200+pad,ry:o.h*H/200+pad,c:Math.cos(a),s:Math.sin(a),ellipse:o.type==='round'}};
  const objects=[...layout.tables,...layout.objects.filter(o=>!['entrance','label','dance'].includes(o.type))],geometries=objects.map(geometry),target=geometry(end),inflate=step/Math.SQRT2;
  const local=(g,p)=>{const x=p.x-g.cx,y=p.y-g.cy;return{x:x*g.c+y*g.s,y:-x*g.s+y*g.c}};
  const inside=(g,p,pad=0)=>{const q=local(g,p),rx=g.rx+pad,ry=g.ry+pad;return g.ellipse?(q.x/rx)**2+(q.y/ry)**2<=1:Math.abs(q.x)<=rx&&Math.abs(q.y)<=ry};
@@ -59,11 +75,11 @@ function importGeometry(current,backup){
   if(!target&&candidates.length===1)target=candidates[0];
   if(!target&&/^pendiente\s*\d+$/.test(name))target=current.mesas.find(m=>m[0]===t.num);
   if(!target||used.has(target[0]))throw Error('No pude identificar de forma única «'+source[1]+'». Revisa su nombre antes de importar; tus datos actuales se conservaron.');
-  used.add(target[0]);const old=current.layout.tables.find(o=>o.num===target[0]);mapping.push({nombre:target[1],origen:t.num,destino:target[0]});t.num=target[0];t.seats=old?.seats||target[3];
+  used.add(target[0]);const old=current.layout.tables.find(o=>o.num===target[0]);mapping.push({nombre:target[1],origen:t.num,destino:target[0]});t.num=target[0];t.seats=old?.seats||target[3];if(old?.virtual||target[2]==='VIRTUAL')t.virtual=true;else delete t.virtual;
   if(old?.assetId)t.assetId=old.assetId;else delete t.assetId;
  }
- return {state:{...current,layout},mapping};
+ const vt=layout.tables.find(t=>t.virtual===true);if(vt)layout.virtualTableNum=vt.num;else layout.virtualTableNum=current.layout.virtualTableNum;return {state:{...current,layout},mapping};
 }
 
-root.Plano={names,groups,catalog,norm,id,object,fresh,migrate,route,footstep,footInk,shoePaths,shoeHoles,obstacle,normalizeCode,fonts,textSizes,fontFamily,typography,badgeMetrics,canonicalName,importGeometry};if(typeof module!=='undefined')module.exports=root.Plano;
+root.Plano={names,groups,catalog,norm,id,object,fresh,migrate,guestLayout,companionNames,partyMembers,memberAssignment,tableNumbers,displayNumber,tableCaption,route,footstep,footInk,shoePaths,shoeHoles,obstacle,normalizeCode,fonts,textSizes,fontFamily,typography,badgeMetrics,canonicalName,importGeometry};if(typeof module!=='undefined')module.exports=root.Plano;
 })(typeof window!=='undefined'?window:globalThis);

@@ -283,7 +283,7 @@ select.edit-input{cursor:pointer;}
 
 #msg-modal-overlay{z-index:1200 !important;}
 </style>
-<link rel="stylesheet" href="plano-dashboard.css"></head>
+<link rel="stylesheet" href="plano-dashboard.css"><link rel="stylesheet" href="boda-evento.css?v=22"></head>
 <body>
 
 
@@ -965,7 +965,7 @@ select.edit-input{cursor:pointer;}
 /* ══════════════════════════════════════
    CONFIG
 ══════════════════════════════════════ */
-const SHEETS_URL = 'https://script.google.com/macros/s/AKfycbzNTjxsmVv5Js4c7f2ata8lF002DUZb6MqBsUom07SH8VLtFjmYQTxLcziYdlRkUihdKA/exec';
+const SHEETS_URL = 'https://script.google.com/macros/s/AKfycbx3j4nwPFqTxRNywGt3x5AJLlzXjxe5yifx3kavuQOmTTNkwkQBdnKfCRUlzigYv_M7Cg/exec';
 function adminKey() { return localStorage.getItem('ni-pk') || ''; }
 var MAX_CUPOS_DEFAULT = 409;
 // Límite total de cupos presenciales: se cambia en Ajustes y se recuerda (también entre dispositivos)
@@ -3002,7 +3002,7 @@ function printEntryList() {
     + 'table{width:100%;border-collapse:collapse;}th,td{border:1px solid #999;padding:5px 6px;text-align:left;vertical-align:top;}th{background:#e8e8e8;}td.c{text-align:center;}'
     + 'td.nom{font-weight:bold;font-size:12.5px;}td.cod{font-family:monospace;font-size:11px;}td.ac{font-size:10.5px;color:#444;}td.box{font-size:20px;line-height:1;}'
     + 'tr.let td{background:#333;color:#fff;font-weight:bold;font-size:13px;padding:2px 8px;}tr{page-break-inside:avoid;}thead{display:table-header-group;}'
-    + '@media print{body{margin:8mm;}}</style><link rel="stylesheet" href="plano-dashboard.css"></head><body>'
+    + '@media print{body{margin:8mm;}}</style><link rel="stylesheet" href="plano-dashboard.css"><link rel="stylesheet" href="boda-evento.css?v=22"></head><body>'
     + '<h1>Lista de ingreso — Ivan &amp; Narda · 5 de diciembre de 2026</h1>'
     + '<p>Ordenada por apellido · ' + rows.length + ' invitaciones · ' + totAd + ' adultos · ' + totK + ' menores' + (virtN ? ' · ' + virtN + ' virtuales/internacionales (no ingresan, no se listan)' : '') + '</p>'
     + '<table><thead><tr><th>#</th><th>Código</th><th>Invitado</th><th>Mesa</th><th>Adultos</th><th>Menores</th><th>Acompañantes</th><th>Ingresó</th></tr></thead><tbody>' + tr + '</tbody></table></body></html>';
@@ -3039,7 +3039,7 @@ header h1{font-size:15px;margin:0 0 6px}#cnt{font-size:12px;opacity:.9;margin-bo
 .row.in{background:#dff0d5}.row .t{flex:1;min-width:0}.nm{font-weight:bold;font-size:15px}.sub{font-size:12px;color:#555;margin-top:2px}
 .mesa{font-weight:bold;color:#3a4520}.ck{width:34px;height:34px;flex:none}.cod{font-family:monospace;font-size:11px;color:#777}
 .hide{display:none}#empty{padding:30px;text-align:center;color:#777}
-</style><link rel="stylesheet" href="plano-dashboard.css"></head><body>
+</style><link rel="stylesheet" href="plano-dashboard.css"><link rel="stylesheet" href="boda-evento.css?v=22"></head><body>
 <header><h1>Lista de ingreso · Ivan y Narda · 5 dic 2026</h1><div id="cnt"></div><div id="syn" style="font-size:11px;margin-bottom:6px"></div>
 <input id="q" type="search" placeholder="Buscar por apellido, nombre, código o mesa…" autocomplete="off">
 <div class="bar"><button id="f0" class="on">Todos</button><button id="f1">Faltan por ingresar</button><button id="f2">Ya ingresaron</button><button id="ex">Descargar ingresados</button></div></header>
@@ -3460,7 +3460,7 @@ function packMesas() {
   }).map(function(m){ return [m.num, m.nombre, m.grupo || '', m.maxPersonas]; });
 }
 function applyMesaCustom(list) {
-  list.forEach(function(c) {
+  list.filter(function(c){return c[2]!=='VIRTUAL';}).forEach(function(c) {
     var m = mesas.find(function(x){ return x.num === c[0]; });
     if (m) { m.nombre = c[1]; m.grupo = c[2]; m.maxPersonas = c[3]; }
     else mesas.push({ num: c[0], nombre: c[1], grupo: c[2], personas: 0, maxPersonas: c[3] });
@@ -4508,5 +4508,5 @@ if ('serviceWorker' in navigator) {
 }
 
 </script>
-<script src="plano-dashboard.js"></script></body>
+<script src="plano-modelo.js?v=22"></script><script src="mesas-api.js?v=22"></script><script src="plano-dashboard.js?v=22"></script><script src="boda-operaciones.js?v=22"></script></body>
 </html>
