@@ -1359,19 +1359,17 @@ footer{
     <!-- Tarjetas de info de mesas + livestream -->
     <div class="reveal d1" style="max-width:600px;margin:0 auto;display:flex;flex-direction:column;gap:1rem;">
 
-      <!-- Mesa por WhatsApp -->
+      <!-- Plano del salón: enlace configurable desde el dashboard -->
       <div style="background:rgba(255,255,255,.06);border:1px solid rgba(221,176,80,.2);padding:32px;text-align:center;">
         <span style="font-size:2rem;display:block;margin-bottom:1rem;">📱</span>
         <h3 style="font-family:'Cinzel',serif;font-size:11px;letter-spacing:.25em;text-transform:uppercase;color:var(--gold-lt);margin-bottom:14px;"><strong style="color:rgba(201,169,98,.95);">Tu lugar en la celebración</strong></h3>
-        <p style="font-family:'Crimson Text',serif;font-size:17px;color:rgba(250,244,232,.92);line-height:1.85;">
-          Una semana antes del gran día recibirás por WhatsApp
-          el nombre y ubicación de tu mesa — con el plano del salón
-          para que llegues tranquilo/a y sin preocupaciones.
+        <p id="plano-info-copy" style="font-family:'Crimson Text',serif;font-size:17px;color:rgba(250,244,232,.92);line-height:1.85;">
+          Aquí podrás consultar el plano del salón y buscar tu mesa con tu código de invitado.
         </p>
         <p id="aviso-mesa" style="font-family:'Cinzel',serif;font-size:8px;letter-spacing:.3em;text-transform:uppercase;color:rgba(221,176,80,.75);margin-top:18px;">
-          📅 Lo recibirás en noviembre 2026
+          El enlace al plano estará disponible aquí.
         </p>
-        <a id="link-plano" class="lnk-btn" href="#" target="_blank" rel="noopener" style="display:none;">🗺️ Ver plano de mesas</a>
+        <a id="link-plano" class="lnk-btn" href="#" target="_blank" rel="noopener" style="display:none;">🗺️ Haz clic aquí para ver el plano de mesas</a>
       </div>
 
       <!-- Livestream -->
@@ -1569,7 +1567,7 @@ function closeGiftList() {
 /* ══════════════════════════════════════
    CRONOGRAMA DINÁMICO
 ══════════════════════════════════════ */
-var SHEETS_URL = 'https://script.google.com/macros/s/AKfycbx3j4nwPFqTxRNywGt3x5AJLlzXjxe5yifx3kavuQOmTTNkwkQBdnKfCRUlzigYv_M7Cg/exec';
+var SHEETS_URL = 'https://script.google.com/macros/s/AKfycbyUOxl05RM5AqMYOKsTvqq8ix3fYXGxyOEINuhIrGjNQTcAnvIGYIVSKPPqF1qnUZbefg/exec';
 var DEFAULT_CRONOGRAMA = [
   {
     "hora": "13:30",
@@ -1691,6 +1689,11 @@ function setEnlace(linkId, avisoId, url) {
 }
 function applySitio(cfg) {
   setEnlace('link-plano', 'aviso-mesa', cfg && cfg.planoUrl);
+  var planoCopy = document.getElementById('plano-info-copy');
+  var planoDisponible = typeof (cfg && cfg.planoUrl) === 'string' && /^https?:\/\/\S+$/i.test(cfg.planoUrl.trim());
+  if (planoCopy) planoCopy.textContent = planoDisponible
+    ? '¡El plano del salón ya está disponible! Haz clic abajo y escribe tu código de invitado para encontrar tu mesa.'
+    : 'Aquí podrás consultar el plano del salón y buscar tu mesa con tu código de invitado.';
   setEnlace('link-stream', 'aviso-stream', cfg && cfg.streamUrl);
   if (cfg && /^\d{4}-\d{2}-\d{2}$/.test(String(cfg.plazo || ''))) aplicarPlazo(cfg.plazo);
   var show = !(cfg && cfg.listaRegalos === false);
